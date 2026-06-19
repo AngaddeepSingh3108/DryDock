@@ -403,37 +403,72 @@ export async function runPipeline(jobId: string, files: UploadedFile[]) {
       ];
       writeStreamConsolidated.write(headers.join(",") + "\n");
 
-      // Join matching rows from orders, products, payments
+      // Join matching rows from orders, products, payments using index pairing
       const orders = cleanedRowsMap.orders;
       const products = cleanedRowsMap.products;
       const payments = cleanedRowsMap.payments;
 
-      for (const order of orders) {
-        const matchingProducts = products.filter(p => p.order_id === order.order_id);
-        const matchingPayments = payments.filter(p => p.order_id === order.order_id);
+      const ordersByOrderId: Record<string, any[]> = {};
+      const productsByOrderId: Record<string, any[]> = {};
+      const paymentsByOrderId: Record<string, any[]> = {};
 
-        const productRows = matchingProducts.length > 0 ? matchingProducts : [{} as any];
-        const paymentRows = matchingPayments.length > 0 ? matchingPayments : [{} as any];
+      for (const o of orders) {
+        const id = o.order_id || "";
+        if (!ordersByOrderId[id]) ordersByOrderId[id] = [];
+        ordersByOrderId[id].push(o);
+      }
+      for (const p of products) {
+        const id = p.order_id || "";
+        if (!productsByOrderId[id]) productsByOrderId[id] = [];
+        productsByOrderId[id].push(p);
+      }
+      for (const pay of payments) {
+        const id = pay.order_id || "";
+        if (!paymentsByOrderId[id]) paymentsByOrderId[id] = [];
+        paymentsByOrderId[id].push(pay);
+      }
 
-        // Cartesian product of matching products and payments
-        for (const prod of productRows) {
-          for (const pay of paymentRows) {
-            const joinedRow = [
-              order.order_id || "",
-              order.customer_id || "",
-              order.order_date || "",
-              order.phone || "",
-              order.country || "",
-              prod.product_id || "",
-              prod.quantity || "",
-              pay.amount || "",
-              pay.payment_mode || "",
-            ];
-            writeStreamConsolidated.write(joinedRow.map(escapeCSV).join(",") + "\n");
-          }
+      // Collect all unique order IDs across all datasets
+      const allOrderIds = new Set([
+        ...Object.keys(ordersByOrderId),
+        ...Object.keys(productsByOrderId),
+        ...Object.keys(paymentsByOrderId),
+      ]);
+
+      for (const orderId of allOrderIds) {
+        if (!orderId) continue;
+
+        const oRows = ordersByOrderId[orderId] || [];
+        const pRows = productsByOrderId[orderId] || [];
+        const payRows = paymentsByOrderId[orderId] || [];
+
+        const maxRows = Math.max(oRows.length, pRows.length, payRows.length);
+        for (let i = 0; i < maxRows; i++) {
+          const o = oRows[i] || oRows[0] || {};
+          const p = pRows[i] || pRows[0] || {};
+          const pay = payRows[i] || payRows[0] || {};
+
+          const joinedRow = [
+            orderId,
+            o.customer_id || "",
+            o.order_date || "",
+            o.phone || "",
+            o.country || "",
+            p.product_id || "",
+            p.quantity || "",
+            pay.amount || "",
+            pay.payment_mode || "",
+          ];
+          writeStreamConsolidated.write(joinedRow.map(escapeCSV).join(",") + "\n");
         }
       }
       writeStreamConsolidated.end();
+    }
+
+    // Validate Invariant: sum of categories must equal total rows processed
+    const sumCounts = passedCount + repairedCount + flaggedCount;
+    if (sumCounts !== processedRowsCount) {
+      throw new Error(`Mathematical Invariant Violation: passedCount (${passedCount}) + repairedCount (${repairedCount}) + flaggedCount (${flaggedCount}) = ${sumCounts} does not equal processedRowsCount (${processedRowsCount})`);
     }
 
     // Update job to completed

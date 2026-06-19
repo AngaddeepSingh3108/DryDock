@@ -1,5 +1,5 @@
 export interface IntegrityValidationResult {
-  issueType: "missing_field" | "invalid_enum" | "duplicate_id" | "orphan_reference";
+  issueType: "missing_field" | "invalid_enum" | "duplicate_id" | "orphan_reference" | "invalid_numeric";
   originalValue: string;
   field: string;
   severity: "flagged" | "auto_repaired";
@@ -43,21 +43,21 @@ export function validateNumericField(
 
   if (isNaN(num)) {
     return {
-      issueType: "missing_field", // or type error, let's map type errors to invalid format
+      issueType: "invalid_numeric",
       originalValue: value,
       field,
       severity: "flagged",
-      suggestedFix: "0",
+      suggestedFix: null,
     };
   }
 
   if (num < 0) {
     return {
-      issueType: "missing_field", // using missing_field or mapping to standard
+      issueType: "invalid_numeric",
       originalValue: value,
       field,
       severity: "flagged",
-      suggestedFix: Math.abs(num).toString(), // auto-suggest absolute value
+      suggestedFix: null,
     };
   }
 
