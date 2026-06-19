@@ -359,7 +359,7 @@ export default function JobReportPage({ params }: JobReportPageProps) {
               cargo datasets
             </h3>
             <div className="space-y-4 font-mono text-xs">
-              {job.datasets && JSON.parse(job.datasets).map((ds: string) => (
+              {(Array.isArray(job.datasets) ? job.datasets : job.datasets ? JSON.parse(job.datasets) : []).map((ds: string) => (
                 <div key={ds} className="flex justify-between items-center bg-concrete/40 p-3 border border-steel/10">
                   <div className="flex items-center gap-2">
                     <Database className="w-4 h-4 text-steel" />
