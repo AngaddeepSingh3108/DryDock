@@ -292,9 +292,9 @@ export default function JobReportPage({ params }: JobReportPageProps) {
           }`}
         >
           Flagged Ledger
-          {totalIssues > 0 && (
+          {job && job.flaggedCount > 0 && (
             <span className="bg-flagged-rust text-concrete text-[10px] px-1.5 py-0.5 font-mono font-bold">
-              {totalIssues}
+              {job.flaggedCount}
             </span>
           )}
         </button>

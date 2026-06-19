@@ -293,13 +293,18 @@ export async function runPipeline(jobId: string, files: UploadedFile[]) {
           });
         }
 
+        let rowState: "passed" | "repaired" | "flagged" = "passed";
         if (hasFlaggedIssue) {
+          rowState = "flagged";
           flaggedCount++;
         } else if (hasRepairedIssue) {
+          rowState = "repaired";
           repairedCount++;
         } else {
           passedCount++;
         }
+
+        (stdRow as any)._initialState = rowState;
 
         // Write row to cleaned file
         const escapedValues = stdCols.map(col => escapeCSV(stdRow[col] || ""));
@@ -335,7 +340,6 @@ export async function runPipeline(jobId: string, files: UploadedFile[]) {
         const orderId = order.order_id;
         if (orderId && !paymentOrderIds.has(orderId)) {
           // Unpaid order flag
-          flaggedCount++;
           issuesBuffer.push({
             jobId,
             dataset: "orders",
@@ -346,6 +350,18 @@ export async function runPipeline(jobId: string, files: UploadedFile[]) {
             suggestedFix: "No matching payment record found",
             severity: "flagged",
           });
+
+          // Adjust counts to prevent double-counting this row
+          const prevState = (order as any)._initialState;
+          if (prevState === "passed") {
+            passedCount--;
+            flaggedCount++;
+            (order as any)._initialState = "flagged";
+          } else if (prevState === "repaired") {
+            repairedCount--;
+            flaggedCount++;
+            (order as any)._initialState = "flagged";
+          }
         }
       }
     }
@@ -426,6 +442,7 @@ export async function runPipeline(jobId: string, files: UploadedFile[]) {
       data: {
         status: "done",
         progressPct: 100,
+        totalRows: processedRowsCount,
         passedCount,
         repairedCount,
         flaggedCount,

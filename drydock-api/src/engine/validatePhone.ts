@@ -123,8 +123,9 @@ export function validatePhone(
     };
   }
 
-  // If it was auto-repaired, return it as severity "auto_repaired"
-  if (autoRepaired) {
+  // If it was auto-repaired (e.g. stripped leading 0) or has formatting/whitespace/dashes
+  const needsFormatting = rawPhone.trim() !== formattedNumber;
+  if (autoRepaired || needsFormatting) {
     return {
       issueType: "bad_phone",
       originalValue: rawPhone,
