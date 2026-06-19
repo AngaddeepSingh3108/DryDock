@@ -1,0 +1,6 @@
+Order ID,Amount,Payment Mode
+ORD001,100.0,card
+ORD002,50.0,UPI
+ORD003,-20.0,bank_transfer
+ORD004,15.0,bitcoin
+ORD888,40.0,cod

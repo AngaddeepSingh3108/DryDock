@@ -1,0 +1,59 @@
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+model Job {
+  id            String            @id @default(uuid())
+  status        String            // "queued" | "processing" | "done" | "failed"
+  createdAt     DateTime          @default(now())
+  datasets      String            // JSON array of strings e.g. '["orders", "products"]'
+  totalRows     Int               @default(0)
+  progressPct   Int               @default(0)
+  passedCount   Int               @default(0)
+  repairedCount Int               @default(0)
+  flaggedCount  Int               @default(0)
+  cleanedPath   String?
+  reportPath    String?
+  chunksPath    String?
+  issues        ValidationIssue[]
+}
+
+model ValidationIssue {
+  id            String   @id @default(uuid())
+  jobId         String
+  job           Job      @relation(fields: [jobId], references: [id], onDelete: Cascade)
+  dataset       String   // "orders" | "products" | "payments"
+  rowNumber     Int
+  field         String
+  issueType     String   // "bad_phone" | "ambiguous_date" | "invalid_date" | "missing_field" | "invalid_enum" | "duplicate_id" | "orphan_reference" | "unknown_country_rule"
+  originalValue String
+  suggestedFix  String?
+  severity      String   // "auto_repaired" | "flagged"
+}
+
+model CountryRule {
+  id          String  @id @default(uuid())
+  countryName String
+  isoCode     String  @unique
+  callingCode String
+  digitLength String  // stored as string/JSON, e.g. "10" or "9,12" (for min=9, max=12)
+  example     String
+  active      Boolean @default(true)
+}
+
+model DateFormatRule {
+  id            String  @id @default(uuid())
+  formatPattern String  @unique // e.g. "YYYY-MM-DD", "DD/MM/YYYY"
+  active        Boolean @default(true)
+}
+
+model PaymentModeRule {
+  id     String  @id @default(uuid())
+  value  String  @unique // e.g. "card", "upi"
+  active Boolean @default(true)
+}

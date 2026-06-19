@@ -1,0 +1,12 @@
+[
+  { "countryName": "India", "isoCode": "IN", "callingCode": "+91", "digitLength": "10", "example": "9876543210" },
+  { "countryName": "Singapore", "isoCode": "SG", "callingCode": "+65", "digitLength": "8", "example": "81234567" },
+  { "countryName": "United States", "isoCode": "US", "callingCode": "+1", "digitLength": "10", "example": "2025550123" },
+  { "countryName": "United Kingdom", "isoCode": "GB", "callingCode": "+44", "digitLength": "10", "example": "7911123456" },
+  { "countryName": "Australia", "isoCode": "AU", "callingCode": "+61", "digitLength": "9", "example": "412345678" },
+  { "countryName": "United Arab Emirates", "isoCode": "AE", "callingCode": "+971", "digitLength": "9", "example": "501234567" },
+  { "countryName": "Germany", "isoCode": "DE", "callingCode": "+49", "digitLength": "[10, 11]", "example": "15123456789" },
+  { "countryName": "Philippines", "isoCode": "PH", "callingCode": "+63", "digitLength": "10", "example": "9171234567" },
+  { "countryName": "Indonesia", "isoCode": "ID", "callingCode": "+62", "digitLength": "[9, 12]", "example": "81234567890" },
+  { "countryName": "Brazil", "isoCode": "BR", "callingCode": "+55", "digitLength": "[10, 11]", "example": "11987654321" }
+]
